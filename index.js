@@ -1,6 +1,7 @@
 const { Telegraf } = require('telegraf');
 const { google } = require('googleapis');
 require('dotenv').config();
+const express = require('express');
 
 // 1. ตั้งค่า Telegraf Bot
 const bot = new Telegraf(process.env.TELEGRAM_BOT_TOKEN);
@@ -93,7 +94,34 @@ bot.on('text', async (ctx) => {
 
 // *** ลบส่วนของการจัดการปุ่ม bot.on('callback_query', ...) ออกไปแล้ว ***
 
-bot.launch();
+// *** แทนที่ bot.launch() ที่มีอยู่เดิมด้วยโค้ดด้านล่างนี้ทั้งหมด ***
+
+// เพิ่มโค้ดส่วนนี้เพื่อเปิดพอร์ตสำหรับ Render
+const app = express();
+const port = process.env.PORT || 3000;
+
+// สร้าง Route ง่ายๆ เพื่อให้ Render ตรวจสอบได้ว่า Service ทำงานอยู่
+app.get('/', (req, res) => {
+  res.send('Telegram bot is running!');
+});
+
+// 4. เริ่มการทำงานของบอทและ Web Server
+bot.launch(); // เริ่มบอท
+app.listen(port, () => { // เริ่ม Web Server
+  console.log(`Server is running on port ${port}`);
+});
+
+// การจัดการ graceful shutdown
+process.once('SIGINT', () => {
+    bot.stop('SIGINT');
+    console.log('Shutting down server...');
+    process.exit();
+});
+process.once('SIGTERM', () => {
+    bot.stop('SIGTERM');
+    console.log('Shutting down server...');
+    process.exit();
+});
 
 process.once('SIGINT', () => bot.stop('SIGINT'));
 process.once('SIGTERM', () => bot.stop('SIGTERM'));
